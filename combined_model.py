@@ -253,8 +253,8 @@ if __name__=="__main__":
     APPROACH = "supervised"     # change to "unsupervised" for the second experiment
     
 
-    FEATURE_SET = "baseline"         #"baseline", "qc_tests", "qc_tests_no_raw",
-    EVALUATE_ON = "validation" 
+    FEATURE_SET = "qc_tests"         #"baseline", "qc_tests", "qc_tests_no_raw",
+    EVALUATE_ON = "test" 
     SMOOTH_WINDOW = 1
     print("\nApproach:", APPROACH)
     print("Feature set:", FEATURE_SET)
