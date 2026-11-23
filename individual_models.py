@@ -8,6 +8,7 @@ from sklearn.ensemble import IsolationForest
 from sklearn.metrics import average_precision_score, roc_auc_score, precision_recall_curve
 
 from visualize_data import dataframe_access, read_idx_ranges
+from collections import Counter
 
 
 if __name__ == "__main__":
@@ -17,6 +18,7 @@ if __name__ == "__main__":
     # ==========================================================
     df = dataframe_access()
     print("\nDataframe loaded:", df.shape)
+    print("DATFRAME COLUMNS" , df.columns.tolist())
 
     # Folder that holds the .cnv and .idx files.
     # Linux path -> no "C:\..." here.
@@ -36,6 +38,56 @@ if __name__ == "__main__":
 
     print("IDX files found:", len(idx_files))
 
+    
+    param_counts = Counter()
+
+    for cast_name, idx_path in idx_files.items():
+                for item in read_idx_ranges(idx_path):
+                    if item["delete"] == 1:
+                        n_rows = item["end"] - item["start"] + 1    # length of this bad range
+                        for p in item["outlier_parameters"]:
+                                param_counts[p] += n_rows
+    for name, count in param_counts.most_common(15):
+                    print(f"{name:20s} {count:>10,} bad rows")
+    # ==========================================================
+    # CHECK: Is df "temperature" the primary (t090C) or secondary (t190C) sensor?
+    # ==========================================================
+    cast = "EMB311_001-01_CTD_0002"
+
+    # The .cnv file has the same name as the .idx file, only the ending differs
+       # Search the whole data folder for the .cnv file with this cast name.
+    # .suffix.lower() -> finds both ".cnv" and ".CNV" (important on Linux)
+    cnv_path = None
+    for p in DATA_DIR.rglob("*"):
+        if p.stem == cast and p.suffix.lower() == ".cnv":
+            cnv_path = p
+            break                      # found it -> stop searching
+
+    if cnv_path is None:
+        raise FileNotFoundError(f"No .cnv file found for {cast}")
+
+    print("Found .cnv file:", cnv_path)   # shows where it really is
+
+    # Read all lines of the .cnv file
+    with open(cnv_path, encoding="latin-1") as f:
+        lines = f.readlines()
+
+    # Find the line "*END*" -> the data starts on the next line
+    end_line = next(i for i, line in enumerate(lines) if line.strip() == "*END*")
+    first_row = lines[end_line + 1].split()     # first data row, split into values
+
+    # The first row of this cast in df
+    df_first = df[df["file"].str.contains(cast)].iloc[0]
+
+    print("\n--- TEMPERATURE ---")
+    print("t090C (primary):   ", first_row[1])
+    print("t190C (secondary): ", first_row[2])
+    print("df temperature:    ", df_first["temperature"])
+
+    print("\n--- CONDUCTIVITY ---")
+    print("c0mS/cm (primary):  ", first_row[3])
+    print("c1mS/cm (secondary):", first_row[4])
+    print("df conductivity:    ", df_first["conductivity"])
     # ==========================================================
     # STEP 3: Create ground truth labels from the .idx files
     # ==========================================================

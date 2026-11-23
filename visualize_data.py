@@ -6,6 +6,7 @@ import seaborn as sns
 from ctdam.entry.casts import Casts
 from ctdam import parse
 import plotly.express as px
+from collections import Counter
 
 DATA_DIR = Path(r"C:\Users\Manasa\OneDrive\Desktop\Anamoly Detection in CTD data\CTD_DATA_CORRECT")
 
@@ -87,13 +88,17 @@ def read_idx_ranges(idx_path):
                     end = int(parts[1])
                     delete = int(parts[2])
                     interpolate = int(parts[3])
+                    outlier_parameters = parts[4:]
 
                     ranges.append({
                     "start": start,
                     "end": end,
                     "delete": delete,
-                    "interpolate": interpolate
+                    "interpolate": interpolate ,
+                    "outlier_parameters" : outlier_parameters
                 })
+        
+    
         return ranges
 
 def add_idx_labels(df , cast_name = None):
@@ -220,6 +225,8 @@ def plot_idx_labels(df):
 
 if __name__ == "__main__":
     df = dataframe_access()
+    
+
     rows_per_file = df.groupby("file").size()
     print("EMB311 cast rows:", rows_per_file["EMB311_001-01_CTD_0001.cnv"], "(expected 1617)")
     print("Unique file names:", df["file"].nunique(), "of 1215 files")
