@@ -25,6 +25,10 @@ if __name__ == "__main__":
     # Change this if your folder is somewhere else.
     DATA_DIR = Path(__file__).parent / "CTD_DATA_CORRECT"
 
+    SCORES_DIR = Path(__file__).parent / "model_scores"
+    SCORES_DIR.mkdir(exist_ok=True)
+
+
     # ==========================================================
     # STEP 2: Find all .idx files
     # ==========================================================
@@ -235,6 +239,33 @@ if __name__ == "__main__":
             })
             curves[(mode, sensor)] = (y_test, anomaly_scores, pr_auc)
 
+             # ---- 5f. NEW: find the cut-off + save the scores ----
+            # The model only gives a SCORE per row. To say "bad" or "good"
+            # we need a cut-off. We pick the cut-off with the best F1 score
+            # (F1 = balance between precision and recall).
+
+            if len(np.unique(y_test)) == 2:
+                precision, recall, thresholds = precision_recall_curve(y_test, anomaly_scores)
+                f1 = 2 * precision * recall / (precision + recall + 1e-12)
+                best = np.argmax(f1[:-1])          # last point has no threshold
+                best_threshold = thresholds[best]
+                print("Best F1:", round(f1[best], 4), "at cut-off", round(best_threshold, 4))
+
+                # One row per test row: where it is in df, its score, its label,
+                # and whether the model calls it bad (score >= cut-off)
+                scores_df = pd.DataFrame({
+                    "row": test_rows.index,           # row number in df
+                    "score": anomaly_scores,
+                    "y_true": y_test,
+                    "flagged": anomaly_scores >= best_threshold,
+                })
+                scores_path = SCORES_DIR / f"scores_{mode}_{sensor}.pkl"
+                scores_df.to_pickle(scores_path)
+                print("Scores saved to:", scores_path)
+
+                results[-1]["best_F1"] = f1[best]
+                results[-1]["cut_off"] = best_threshold
+
     print("\nIsolation Forest training complete!")
 
     # ==========================================================
@@ -282,4 +313,7 @@ if __name__ == "__main__":
 
     axes[0].set_ylabel("Precision")
     plt.tight_layout()
+    plt.savefig("pr_curves.png" , dpi=150)
+    plt.close(fig)
+    print("Plot saved as pr_curves.png")
     plt.show()

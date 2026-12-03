@@ -26,8 +26,7 @@ if __name__=="__main__":
     # df = dataframe_access()
     # print("\nDataframe Loaded")
 
-    DATA_DIR = Path(r"C:\Users\Manasa\OneDrive\Desktop\Anamoly Detection in CTD data\CTD_DATA_CORRECT")
-
+    DATA_DIR = Path(r"/home/manasa/Desktop/anomaly-detection-ctd/CTD_DATA_CORRECT")
     idx_files = {}
 
     for root, dirs, files in os.walk(DATA_DIR):

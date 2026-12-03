@@ -8,7 +8,7 @@ from ctdam import parse
 import plotly.express as px
 from collections import Counter
 
-DATA_DIR = Path(r"C:\Users\Manasa\OneDrive\Desktop\Anamoly Detection in CTD data\CTD_DATA_CORRECT")
+DATA_DIR = Path(r"/home/manasa/Desktop/anomaly-detection-ctd/CTD_DATA_CORRECT")
 
 sensor_cols = ["pressure", "temperature", "conductivity"]
 
