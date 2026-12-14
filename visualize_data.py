@@ -8,63 +8,83 @@ from ctdam import parse
 import plotly.express as px
 from collections import Counter
 
+def get_primary_and_secondary(ds, var_name):
+    """
+    Returns (primary_values, secondary_values) for one variable.
+    secondary_values is None if this cast has only ONE sensor for it.
+    """
+    values = ds[var_name]
+    if "sensor" in values.dims:                       # cast has 2 sensors
+        primary = values.sel(sensor="primary").values
+        secondary = values.sel(sensor="secondary").values
+        return primary, secondary
+    return values.values, None                        # only 1 sensor
+
+
+def dataframe_access():
+
+    casts = Casts(path_to_data=DATA_DIR, pattern=".cnv",)
+    frames = []
+
+    for file_path in DATA_DIR.rglob("*.cnv"):
+        try:
+            ds = parse(file_path)
+            data = {}
+            value_cols = []    # sensor columns of THIS cast (for the cleaning step)
+
+            for col in sensor_cols:
+                # ---- sensor values ----
+                primary, secondary = get_primary_and_secondary(ds, col)
+                data[col] = primary                      # e.g. "temperature"
+                value_cols.append(col)
+                if secondary is not None:
+                    data[f"{col}_secondary"] = secondary # e.g. "temperature_secondary"
+                    value_cols.append(f"{col}_secondary")
+
+                # ---- QC values (same idea) ----
+                qc_name = f"{col}_qc"
+                if qc_name in ds:
+                    qc_primary, qc_secondary = get_primary_and_secondary(ds, qc_name)
+                    data[qc_name] = qc_primary               # "temperature_qc"
+                    if qc_secondary is not None:
+                        data[f"{col}_secondary_qc"] = qc_secondary
+
+            df_cast = pd.DataFrame(data)
+            df_cast["scan"] = range(len(df_cast))
+
+            # Safety check: stops the run if rows and scans ever differ again
+            assert len(df_cast) == ds.sizes["scan"], f"{file_path.name}: rows != scans"
+
+            # Sea-Bird "bad value" placeholders (like -9.99e-29) -> NaN
+            # Now done for primary AND secondary columns.
+            for col in value_cols:
+                tiny = (df_cast[col] != 0) & (df_cast[col].abs() < 1e-20)
+                df_cast.loc[tiny, col] = float("nan")
+
+        except Exception as e:
+            print("FAILED ", file_path.name)
+            print("Error ", e)
+            continue
+
+        df_cast["file"] = file_path.name
+        frames.append(df_cast)
+
+    if not frames:
+        raise ValueError("No CTD dataframes were created")
+
+    # Combine the DataFrames.
+    # If a cast has no "temperature_secondary" column (only 1 sensor),
+    # pd.concat automatically fills that column with NaN for its rows.
+    df = pd.concat(frames, ignore_index=True)
+    return df
+
 DATA_DIR = Path(r"/home/manasa/Desktop/anomaly-detection-ctd/CTD_DATA_CORRECT")
 
 sensor_cols = ["pressure", "temperature", "conductivity"]
 
-def dataframe_access():
-         
-        casts = Casts(path_to_data=DATA_DIR,pattern=".cnv",)
-        frames =[]
+load_cols =["pressure", "temperature", "conductivity" , "oxygen"]
 
-        for file_path in DATA_DIR.rglob("*.cnv"):
-            try:
-                ds = parse(file_path)
-                data = {}
-                for col in sensor_cols:
-                    values = ds[col]
-                    if "sensor" in values.dims:                # cast has 2 sensors
-                        values = values.sel(sensor="primary")  # keep primary only
-                    data[col] = values.values
 
-                    qc_name = f"{col}_qc"
-                    if qc_name in ds:
-                        qc = ds[qc_name]
-                        if "sensor" in qc.dims:
-                            qc = qc.sel(sensor="primary")
-                        data[qc_name] = qc.values
-
-                df_cast = pd.DataFrame(data)
-                df_cast["scan"] = range(len(df_cast))
-
-                # print("OK" , file_path.name)
-                # df_cast = ds[sensor_cols].to_dataframe().reset_index()
-                # df_cast[sensor_cols] = df_cast[sensor_cols].replace([-9.99e-29, -9.99e-28],float("nan"))
-
-                # Safety check: stops the run if rows and scans ever differ again
-                assert len(df_cast) == ds.sizes["scan"], f"{file_path.name}: rows != scans"
-
-                for col in sensor_cols:
-                    tiny =(df_cast[col] !=0) & (df_cast[col].abs() < 1e-20)
-                    df_cast.loc[tiny , col] = float("nan")
-
-                # df_cast[sensor_cols] = df_cast[sensor_cols].replace(
-                # [-9.99e-29, -9.99e-28], float("nan"))
-
-            except Exception as e :
-                print("FAILED " , file_path.name)
-                print("Error" , e)
-                continue
-
-            df_cast["file"] = file_path.name
-            frames.append(df_cast)
-          
-        if not frames:
-             raise ValueError("No CTD dataframes were created")
-        
-     #Combine the DataFrames
-        df= pd.concat(frames , ignore_index= True)
-        return df
 
 def read_idx_ranges(idx_path):
         ranges = []
@@ -105,6 +125,7 @@ def add_idx_labels(df , cast_name = None):
     #   file_name ="EMB323_006-01_CTD_0009"
       df = df.copy()
       df["y_true"] =0
+      
 
       idx_files = {}
 

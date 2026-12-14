@@ -1,0 +1,4 @@
+Loading saved table from ctd_labelled_v2.pkl
+Sensor columns used: ['pressure', 'temperature', 'conductivity']
+Total rows: 8042063 | number of casts: 1167
+Bad rows  -> y_true: 1100465 | y_primary: 886515 | y_secondary: 918202

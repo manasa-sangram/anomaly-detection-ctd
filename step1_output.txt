@@ -1,0 +1,38 @@
+<xarray.Dataset> Size: 631kB
+Dimensions:                          (sensor: 2, scan: 3091)
+Coordinates:
+  * sensor                           (sensor) <U9 72B 'primary' 'secondary'
+  * scan                             (scan) int64 25kB 0 1 2 ... 3088 3089 3090
+    time                             (scan) float64 25kB 1.691e+09 ... 1.691e+09
+Data variables: (12/19)
+    pressure                         (scan) float64 25kB 2.197 2.155 ... 23.33
+    pressure_qc                      (scan) int64 25kB 2 2 2 2 2 2 ... 2 2 2 2 2
+    temperature                      (scan, sensor) float64 49kB 18.41 ... 12.37
+    temperature_qc                   (scan, sensor) int64 49kB 2 2 2 2 ... 2 2 2
+    conductivity                     (scan, sensor) float64 49kB 22.08 ... 31.27
+    conductivity_qc                  (scan, sensor) int64 49kB 2 2 2 2 ... 2 2 2
+    ...                               ...
+    par_biosphericallicorchelsea_qc  (scan) int8 3kB 0 0 0 0 0 0 ... 0 0 0 0 0 0
+    spar                             (scan) float64 25kB 2.193e+03 ... 2.168e+03
+    spar_qc                          (scan) int8 3kB 0 0 0 0 0 0 ... 0 0 0 0 0 0
+    salinity                         (scan, sensor) float64 49kB 15.44 ... 26.36
+    salinity_qc                      (scan, sensor) int64 49kB 2 2 2 2 ... 2 2 2
+    flag                             (scan) float64 25kB 0.0 0.0 0.0 ... 0.0 0.0
+Attributes:
+    start_time:           2023-08-04 10:07:34
+    position:             (54.315, 11.55)
+    cruise:               EMB323
+    station:              2-1
+    path_to_source_file:  /home/manasa/Desktop/anomaly-detection-ctd/CTD_DATA...
+    sample_rate:          24.0
+    instrument_metadata:  Sea-Bird SBE 9 Data File:\nFileName = D:\CTD_Data\E...
+    custom_metadata:      Cruise = EMB323\nStation = EMB323_2-1\nPlatform = C...
+    sensor_metadata:      [\n    {\n        "Channel": "1",\n        "SensorN...
+    provenance_metadata:  datcnv_date = Nov 09 2026 19:16:27, 7.26.7.129 [dat...
+Traceback (most recent call last):
+  File "/home/manasa/Desktop/anomaly-detection-ctd/step1_one_cast.py", line 26, in <module>
+    cast_2d = np.stack(columns , axis =1).astype(np.float32)
+              ~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/manasa/Desktop/anomaly-detection-ctd/.venv/lib/python3.14/site-packages/numpy/_core/shape_base.py", line 458, in stack
+    raise ValueError('all input arrays must have the same shape')
+ValueError: all input arrays must have the same shape
