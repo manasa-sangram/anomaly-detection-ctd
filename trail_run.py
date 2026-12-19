@@ -1,4 +1,4 @@
-# smoke_test_ts2vec.py
+
 # Goal: check that TS2Vec can train and produce vectors on this computer.
 
 
@@ -6,10 +6,9 @@ import sys
 import numpy as np
 import torch
 
-# TS2Vec is not a pip package. It's just a folder of Python files.
-# "also look for modules inside ts2vec_repo".
+
 sys.path.append("ts2vec_repo")
-from ts2vec import TS2Vec   # the main class, defined in ts2vec_repo/ts2vec.py
+from ts2vec import TS2Vec   
 
 # Using the GPU if there is one, otherwise the CPU.
 

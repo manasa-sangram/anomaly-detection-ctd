@@ -21,7 +21,10 @@ def get_primary_and_secondary(ds, var_name):
     return values.values, None                        # only 1 sensor
 
 
-def dataframe_access():
+def dataframe_access(cols=None):
+    """cols: which sensors to load (default: sensor_cols). Pass load_cols to add oxygen."""
+    if cols is None:
+        cols = sensor_cols
 
     casts = Casts(path_to_data=DATA_DIR, pattern=".cnv",)
     frames = []
@@ -32,7 +35,9 @@ def dataframe_access():
             data = {}
             value_cols = []    # sensor columns of THIS cast (for the cleaning step)
 
-            for col in sensor_cols:
+            for col in cols:
+                if col not in ds:              # sensor missing in this cast -> column stays NaN
+                    continue
                 # ---- sensor values ----
                 primary, secondary = get_primary_and_secondary(ds, col)
                 data[col] = primary                      # e.g. "temperature"

@@ -9,29 +9,40 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from visualize_data import dataframe_access, sensor_cols , DATA_DIR
+from visualize_data import dataframe_access, load_cols, DATA_DIR
 from idx_labels import add_new_idx_labels
 
-CACHE_FILE = Path("ctd_labelled_v2.pkl")
+CACHE_FILE = Path("ctd_labelled_v3.pkl")   
 TEST_CAST = "EMB323_002-01_CTD_0002.cnv"   
 
 LABEL_COL = "y_true"
 
-label_col = ["pressure" , "temperature" , "conductivity" , "oxygen"]
+FEATURE_COLS = [
+    "pressure",
+    "temperature", "temperature_secondary",
+    "conductivity", "conductivity_secondary",
+    "oxygen", "oxygen_secondary",
+]
 
 
 def df_to_cast_arrays(df, sensor_cols):
     """
-    Returns a dictionary:  cast file name -> {"X": ..., "y": ...}
-      X : float32 array, shape (n_scans, n_sensors)  -> model input
-      y : int array,     shape (n_scans,)            -> 0 = good, 1 = bad
+    Returns a dictionary:  cast file name -> {"X", "y", "y_primary", "y_secondary"}
+      X           : float32 array, shape (n_scans, n_sensors)  -> model input
+      y           : int array,     shape (n_scans,)            -> 0 = good, 1 = bad
+      y_primary   : 1 = a primary sensor (T0 / C0 / O2-0 / P) was bad
+      y_secondary : 1 = a secondary sensor (T1 / C1 / O2-1) was bad
     """
     casts = {}
     for file_name, df_cast in df.groupby("file", sort=False):
-        df_cast = df_cast.sort_values("scan")   # time order (labels depend on position)
+        df_cast = df_cast.sort_values("scan")   
         X = df_cast[sensor_cols].to_numpy(dtype=np.float32)
-        y = df_cast[label_col].to_numpy(dtype=np.int64)
-        casts[file_name] = {"X": X, "y": y}
+        casts[file_name] = {
+            "X": X,
+            "y": df_cast[LABEL_COL].to_numpy(dtype=np.int64),
+            "y_primary": df_cast["y_primary"].to_numpy(dtype=np.int64),
+            "y_secondary": df_cast["y_secondary"].to_numpy(dtype=np.int64),
+        }
     return casts
 
 
@@ -57,19 +68,21 @@ def main():
         df = pd.read_pickle(CACHE_FILE)
     else:
         print("First run: loading all casts (this takes a while) ...")
-        df = dataframe_access()
+        df = dataframe_access(load_cols)   # pressure, T, C and oxygen
         df = add_new_idx_labels(df , DATA_DIR)            # cast_name=None -> label ALL casts
         df.to_pickle(CACHE_FILE)
         print("Saved table to", CACHE_FILE)
 
-    print("Sensor columns used:", sensor_cols)
+    print("Feature columns (X):", FEATURE_COLS)
+    print("NaNs per feature column:")
+    print(df[FEATURE_COLS].isna().sum().to_string())
     print("Total rows:", len(df), "| number of casts:", df["file"].nunique())
     print("Bad rows  -> y_true:", df["y_true"].sum(),
           "| y_primary:", df["y_primary"].sum(),
           "| y_secondary:", df["y_secondary"].sum())
 
     # ---- 2. Big table -> one (X, y) pair per cast ----
-    casts = df_to_cast_arrays(df, sensor_cols)
+    casts = df_to_cast_arrays(df, FEATURE_COLS)
     print("Number of cast arrays:", len(casts))
 
     # ---- 3. Inspect one test cast ----
@@ -85,9 +98,8 @@ def main():
     print("X shape:", X.shape, "| y shape:", y.shape)
     print("Good scans (0):", (y == 0).sum(), "| Bad scans (1):", (y == 1).sum())
 
-    one = df[df["file"] == TEST_CAST].sort_values("scan")
-    yp = one["y_primary"].to_numpy()
-    ys = one["y_secondary"].to_numpy()
+    yp = casts[TEST_CAST]["y_primary"]
+    ys = casts[TEST_CAST]["y_secondary"]
     print_blocks(y, X, f"Bad blocks ({LABEL_COL})")
     print_blocks(((yp == 1) & (ys == 0)).astype(int), X, "Only PRIMARY sensor bad")
     print_blocks(((ys == 1) & (yp == 0)).astype(int), X, "Only SECONDARY sensor bad")

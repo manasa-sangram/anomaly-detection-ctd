@@ -116,5 +116,4 @@ def add_new_idx_labels(df, idx_dir):
     df["y_primary"] = y_primary
     df["y_secondary"] = y_secondary
     df["outlier_parameters"] = outlier_parameters
-    print(head(df))
     return df
