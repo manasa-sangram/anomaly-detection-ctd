@@ -11,6 +11,8 @@ import torch
 import sys
 sys.path.append("ts2vec_repo")
 from ts2vec import TS2Vec  
+import time
+import matplotlib.pyplot as plt
 
 
 from step1b_labels import CACHE_FILE, FEATURE_COLS, df_to_cast_arrays
@@ -35,6 +37,7 @@ def stack_casts(cast_list):
 
 def main():
     # ---- 1a. Load the table and cut it into one array per cast ----
+    N_EPOCHS =50
     df = pd.read_pickle(CACHE_FILE)
     casts = df_to_cast_arrays(df, FEATURE_COLS)
     MIN_SCANS = 100   # casts shorter than this are too short to learn from
@@ -84,13 +87,34 @@ def main():
         max_train_length=3000,         # long casts are cut into pieces of 3000 scans -> saves memory
     )
 
-    # First run: only a few iterations, just to check that everything works.
-    # When it runs without errors, make it bigger (e.g. n_epochs=20).
-    loss_log = model.fit(X_train, n_iters=50, verbose=True)   # verbose=True -> prints the loss
+                                  # to measure how long training takes
 
-    # Save the trained model so you don't have to train again
-    model.save("ts2vec_ctd.pt")
-    print("Model saved to ts2vec_ctd.pt")
+    start = time.time()                           # remember the start time
+    loss_log = model.fit(X_train, n_epochs=N_EPOCHS, verbose=True)   # ONE full pass over all training data
+    minutes = (time.time() - start) / 60
+    print("Training time: %.1f min" % minutes)
+    print("Loss per epoch:", loss_log)            # list with one loss value per epoch
+
+    
+    model.save("ts2vec_ctd_ep1.pt")
+
+    
+    np.savez("ts2vec_split_and_scaling.npz",
+             mean=mean, std=std,
+             train_names=np.array(train_names), test_names=np.array(test_names))
+    print("Saved model + split/scaling info")
+    np.save(f"loss_ep{N_EPOCHS}.npy", np.array(loss_log))
+    plt.plot(range(1, len(loss_log) + 1), loss_log, marker="o")
+    plt.xlabel("Epoch")
+    plt.ylabel("Training loss")
+    plt.title(f"TS2Vec training loss ({N_EPOCHS} epochs, 7 sensors)")
+    plt.grid(True)
+    plt.savefig(f"loss_ep{N_EPOCHS}.png", dpi=150)   # open this on your laptop after copying it back
+    print("Saved model, split/scaling, loss curve")
+
+    
+
+    
     
     
 

@@ -18,8 +18,8 @@ from visualize_data import read_idx_ranges
 
 
 
-PRIMARY_NAMES = ("t0", "c0", "sbeox0", "sbox0", "pr")
-SECONDARY_NAMES = ("t1", "c1", "sbeox1", "sbox1")
+PRIMARY_NAMES = ("t0", "c0",  "sbox0", "pr")
+SECONDARY_NAMES = ("t1", "c1", "sbox1")
 
 
 COUNT_FLAG_AS_BAD = True
@@ -116,4 +116,7 @@ def add_new_idx_labels(df, idx_dir):
     df["y_primary"] = y_primary
     df["y_secondary"] = y_secondary
     df["outlier_parameters"] = outlier_parameters
+
+    #print("-------------dataframe parameters" , df.groupby("EMB323_002-01_CTD_0002.cnv"))
+    #print("COLUMNS NEEWW !!!" , y_primary ,y_secondary ,outlier_parameters   )
     return df

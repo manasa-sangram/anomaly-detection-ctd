@@ -9,13 +9,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from visualize_data import dataframe_access, load_cols, DATA_DIR
+from visualize_data import dataframe_access, DATA_DIR
 from idx_labels import add_new_idx_labels
 
+#CACHE_FILE = Path("NA")
 CACHE_FILE = Path("ctd_labelled_v3.pkl")   
 TEST_CAST = "EMB323_002-01_CTD_0002.cnv"   
 
 LABEL_COL = "y_true"
+
+param_cols =["pressure", "temperature", "conductivity" , "oxygen"]
 
 FEATURE_COLS = [
     "pressure",
@@ -25,7 +28,7 @@ FEATURE_COLS = [
 ]
 
 
-def df_to_cast_arrays(df, sensor_cols):
+def df_to_cast_arrays(df, sensor_cols=param_cols):
     """
     Returns a dictionary:  cast file name -> {"X", "y", "y_primary", "y_secondary"}
       X           : float32 array, shape (n_scans, n_sensors)  -> model input
@@ -43,6 +46,7 @@ def df_to_cast_arrays(df, sensor_cols):
             "y_primary": df_cast["y_primary"].to_numpy(dtype=np.int64),
             "y_secondary": df_cast["y_secondary"].to_numpy(dtype=np.int64),
         }
+    #print("CASTSS !! -------" , casts)
     return casts
 
 
@@ -68,11 +72,12 @@ def main():
         df = pd.read_pickle(CACHE_FILE)
     else:
         print("First run: loading all casts (this takes a while) ...")
-        df = dataframe_access(load_cols)   # pressure, T, C and oxygen
+        df = dataframe_access(param_cols)  
         df = add_new_idx_labels(df , DATA_DIR)            # cast_name=None -> label ALL casts
         df.to_pickle(CACHE_FILE)
         print("Saved table to", CACHE_FILE)
-
+    
+    print(" Dataframe loaded" , df)
     print("Feature columns (X):", FEATURE_COLS)
     print("NaNs per feature column:")
     print(df[FEATURE_COLS].isna().sum().to_string())

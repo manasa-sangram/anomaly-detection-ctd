@@ -87,7 +87,7 @@ DATA_DIR = Path(r"/home/manasa/Desktop/anomaly-detection-ctd/CTD_DATA_CORRECT")
 
 sensor_cols = ["pressure", "temperature", "conductivity"]
 
-load_cols =["pressure", "temperature", "conductivity" , "oxygen"]
+
 
 
 
