@@ -47,7 +47,7 @@ def find_sensor_faults(y_primary, y_secondary):
 
     Returns an array with 1 = sensor fault, 0 = not a fault.
     """
-    fault = (y_primary != y_secondary)       # != means "not the same" -> True / False
+    fault = (y_primary != y_secondary)       #  -> True / False
     return fault.astype(int)                 # True / False -> 1 / 0
 
 
@@ -63,6 +63,7 @@ if __name__ == "__main__":
     train_names = list(split["train_names"])
     test_names = list(split["test_names"])  # casts the model has never seen
 
+    print(" Training casts" , len(train_names))
     print("Test casts that the model has never seen" , len(test_names))
     print("Mean per sensor" , mean)
     print("STD per sensor" , std)
@@ -83,7 +84,7 @@ if __name__ == "__main__":
     print("Test casts with a sensor fault:", len(fault_casts), "of", len(test_names))
 
     one_test_cast = fault_casts[CAST_NUMBER]
-    X = casts[one_test_cast]["X"]  #sensor calues , shape
+    X = casts[one_test_cast]["X"]  #sensor values , shape
     # the labels are from the operator
     y = casts[one_test_cast]["y"]  # idx file labels 0 = good , 1 = deleted
     y_primary = casts[one_test_cast]["y_primary"]       # 1 = primary twin deleted
@@ -109,26 +110,6 @@ if __name__ == "__main__":
         device=device,)
     model.load(MODEL_FILE)
     print("\nModel loaded on:", device)
-
-# -Encode: every scan becomes a vector of 320 numbers ----
-    # TS2Vec wants a 3D array (n_casts, n_scans, n_sensors).
-    # We have only 1 cast, so we add an extra axis in front:
-    #   (n_scans, 7) -> (1, n_scans, 7)
-    #X_3d = X_scaled[np.newaxis, :, :]
-
-    #vector_3d = model.encode(X_3d)
-    
-    #vectors = vector_3d[0]
-
-    #print("\nInput shape :", X_3d.shape)
-    #print("Output shape:", vector_3d.shape)
-    #print("Vectors of this cast:", vectors.shape)
-
-    # ----A first look at the vectors ----
-    #print("\nFirst 5 of the 320 numbers for scan 0:", vectors[0, :5])
-    #print("NaNs in the vectors:", np.isnan(vectors).sum())
-
-
 
 
     #Step-2 Turning each of the 320 numbers into one anomaly score

@@ -20,6 +20,13 @@ from step1b_labels import CACHE_FILE, FEATURE_COLS, df_to_cast_arrays
 TEST_SHARE = 0.2      # 20 % of the casts are kept away from training
 SEED = 42             # same split every run
 
+NORMALIZE = True
+
+if NORMALIZE:
+    RUN_NAME = "norm"
+else:
+    RUN_NAME= "raw"
+
 
 def stack_casts(cast_list):
     """
@@ -37,7 +44,7 @@ def stack_casts(cast_list):
 
 def main():
     # ---- 1a. Load the table and cut it into one array per cast ----
-    N_EPOCHS =50
+    N_EPOCHS =10
     df = pd.read_pickle(CACHE_FILE)
     casts = df_to_cast_arrays(df, FEATURE_COLS)
     MIN_SCANS = 100   # casts shorter than this are too short to learn from
@@ -61,10 +68,23 @@ def main():
     X_test = stack_casts([casts[n]["X"] for n in test_names])
 
     # ---- 1d. Scale every column to mean 0 / std 1 (numbers from TRAIN only) ----
-    mean = np.nanmean(X_train, axis=(0, 1))
-    std = np.nanstd(X_train, axis=(0, 1))
-    X_train = (X_train - mean) / std
-    X_test = (X_test - mean) / std
+    if NORMALIZE:
+
+        mean = np.nanmean(X_train, axis=(0, 1) , dtype = np.float64)
+        std = np.nanstd(X_train, axis=(0, 1) , dtype = np.float64)
+    else:
+        mean = np.zeros(len(FEATURE_COLS))
+        std = np.ones(len(FEATURE_COLS))      # ones, not zeros: value / 1 = value
+
+    
+    X_train = ((X_train - mean) / std).astype(np.float32)
+    X_test = ((X_test - mean) / std).astype(np.float32)
+
+    # Stop if any value became infinite (for example, after dividing by 0)
+    if np.isinf(X_train).any():
+        raise ValueError("X_train contains inf values - check the std!")
+
+    print("Run name " , RUN_NAME , " mean " , mean.round(2) , "--STD " ,std.round(2))
 
     # ---- Check ----
     lengths = [len(casts[n]["X"]) for n in names]
@@ -79,6 +99,10 @@ def main():
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print("\nTraining on:", device)
+
+    # Same random start for both runs, so the comparison is fair
+    np.random.seed(SEED)
+    torch.manual_seed(SEED)
 
     model = TS2Vec(
         input_dims=len(FEATURE_COLS),  # 7 sensors go in
@@ -96,27 +120,21 @@ def main():
     print("Loss per epoch:", loss_log)            # list with one loss value per epoch
 
     
-    model.save("ts2vec_ctd_ep1.pt")
+    model.save(f"ts2vec_{RUN_NAME}_ep{N_EPOCHS}.pt")
 
     
-    np.savez("ts2vec_split_and_scaling.npz",
+    np.savez(f"ts2vec_split_and_scaling_{RUN_NAME}.npz",
              mean=mean, std=std,
              train_names=np.array(train_names), test_names=np.array(test_names))
     print("Saved model + split/scaling info")
-    np.save(f"loss_ep{N_EPOCHS}.npy", np.array(loss_log))
+    np.save(f"loss_{RUN_NAME}_ep{N_EPOCHS}.npy", np.array(loss_log))
     plt.plot(range(1, len(loss_log) + 1), loss_log, marker="o")
     plt.xlabel("Epoch")
     plt.ylabel("Training loss")
     plt.title(f"TS2Vec training loss ({N_EPOCHS} epochs, 7 sensors)")
     plt.grid(True)
-    plt.savefig(f"loss_ep{N_EPOCHS}.png", dpi=150)   # open this on your laptop after copying it back
+    plt.savefig(f"loss_{RUN_NAME}_ep{N_EPOCHS}.png", dpi=150)   # open this on your laptop after copying it back
     print("Saved model, split/scaling, loss curve")
-
-    
-
-    
-    
-    
 
 
 if __name__ == "__main__":

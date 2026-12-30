@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 from sklearn.ensemble import IsolationForest
 from sklearn.metrics import average_precision_score
 
-sys.path.append("ts2vec_repo")      # the TS2Vec code lives in this folder
+sys.path.append("ts2vec_repo")      
 from ts2vec import TS2Vec
 from step1b_labels import CACHE_FILE, FEATURE_COLS, df_to_cast_arrays
 

@@ -13,7 +13,7 @@ from visualize_data import dataframe_access, DATA_DIR
 from idx_labels import add_new_idx_labels
 
 #CACHE_FILE = Path("NA")
-CACHE_FILE = Path("ctd_labelled_v3.pkl")   
+CACHE_FILE = Path("ctd_labelled_v4.pkl")   
 TEST_CAST = "EMB323_002-01_CTD_0002.cnv"   
 
 LABEL_COL = "y_true"
@@ -39,7 +39,7 @@ def df_to_cast_arrays(df, sensor_cols=param_cols):
     casts = {}
     for file_name, df_cast in df.groupby("file", sort=False):
         df_cast = df_cast.sort_values("scan")   
-        X = df_cast[sensor_cols].to_numpy(dtype=np.float32)
+        X = df_cast[sensor_cols].to_numpy(dtype=np.float32)  # training done only on cnv files , only sensor columns picked
         casts[file_name] = {
             "X": X,
             "y": df_cast[LABEL_COL].to_numpy(dtype=np.int64),

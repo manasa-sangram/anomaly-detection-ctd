@@ -8,6 +8,12 @@ from ctdam import parse
 import plotly.express as px
 from collections import Counter
 
+DATA_DIR = Path(r"/home/manasa/Desktop/anomaly-detection-ctd/CTD_DATA_CORRECT")
+
+sensor_cols = ["pressure", "temperature", "conductivity"]
+
+load_cols = ["pressure" , "temperature" , "conductivity" , "oxygen"]
+
 def get_primary_and_secondary(ds, var_name):
     """
     Returns (primary_values, secondary_values) for one variable.
@@ -24,7 +30,7 @@ def get_primary_and_secondary(ds, var_name):
 def dataframe_access(cols=None):
     """cols: which sensors to load (default: sensor_cols). Pass load_cols to add oxygen."""
     if cols is None:
-        cols = sensor_cols
+        cols = load_cols
 
     casts = Casts(path_to_data=DATA_DIR, pattern=".cnv",)
     frames = []
@@ -82,10 +88,6 @@ def dataframe_access(cols=None):
     # pd.concat automatically fills that column with NaN for its rows.
     df = pd.concat(frames, ignore_index=True)
     return df
-
-DATA_DIR = Path(r"/home/manasa/Desktop/anomaly-detection-ctd/CTD_DATA_CORRECT")
-
-sensor_cols = ["pressure", "temperature", "conductivity"]
 
 
 

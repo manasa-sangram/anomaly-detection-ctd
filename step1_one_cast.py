@@ -9,13 +9,13 @@ if __name__ =="__main__":
     df =dataframe_access()
     print("Dataframe loaded")
 
-    #CAST_FILE = Path("/home/manasa/Desktop/anomaly-detection-ctd/CTD_DATA_CORRECT/EMB323/cnv/EMB323_002-01_CTD_0002.cnv")
+    CAST_FILE = Path("/home/manasa/Desktop/anomaly-detection-ctd/CTD_DATA_CORRECT/EMB323/cnv/EMB323_002-01_CTD_0002.cnv")
 
 
-    #ds = parse(CAST_FILE)
+    ds = parse(CAST_FILE)
     
 
-    #print(ds)
+    print(ds)
 
 
     SENSORS = ["pressure" , "temperature" ,"conductivity" , "oxygen"]
@@ -79,9 +79,10 @@ if __name__ =="__main__":
 
    
 
-    #print("\n2D shape (scans, sensors):       ", cast_2d.shape)
-    
+    print("---------2d data-------" , cast_2d )
+    print("\n2D shape (scans, sensors):       ", cast_2d.shape)
     print("FEATURE COLUMNS:", feature_cols)
+    print("----3D data------------" , cast_3d)
     print("3D shape (casts, scans, sensors):", data_3d.shape)
 
     nan_per_sensor = np.isnan(cast_2d).sum(axis=0)           # count NaNs per column
@@ -95,6 +96,8 @@ if __name__ =="__main__":
 # look at the first rows ----
     print("\nFirst 5 scans (columns in the order printed above):")
     print(cast_2d[:5])
+    print("\n 3d data first 5 scans:")
+    print(cast_3d[:5])
 
     print(list(ds.data_vars))         
     print(ds["oxygen"].dims)
